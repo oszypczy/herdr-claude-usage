@@ -1,11 +1,12 @@
 #!/bin/sh
 # Called from the Claude Code statusline with its JSON payload on stdin.
 # Caches the numbers, then lets sync.sh draw them next to the focused agent.
-#   state/ctx.<pane>  "context% used/size", e.g. "13 130k/1M"
+#   state/ctx.<pane>  "context% used/size|- account-key", e.g. "13 130k/1M example"
 #   state/model.<pane> model display name
-#   state/acct.<pane> account label: $CLAUDE_USAGE_ACCOUNT, else the login's email domain,
-#                     renamed through the optional "<domain> <label>" lines of ./accounts
-#   state/limits[.<account>]  "5h% 5h_reset 7d% 7d_reset" (per account, latest wins)
+#   state/acct.<pane> account label, opt-in: $CLAUDE_USAGE_ACCOUNT, else the label that the
+#                     "<domain> <label> [#rrggbb]" lines of ./accounts give the login's email domain
+#   state/limits[.<key>]  "5h% 5h_reset 7d% 7d_reset" per account ($CLAUDE_USAGE_ACCOUNT or
+#                     email domain), latest wins
 
 [ -n "$HERDR_PANE_ID" ] || exit 0
 state="$(dirname "$0")/state"
@@ -27,17 +28,18 @@ set -- $(printf '%s' "$input" | jq -r 'def pct: if . == null then "-" else round
 [ $# -eq 5 ] || exit 0
 
 # Claude keeps .claude.json in $CLAUDE_CONFIG_DIR when set, else in $HOME.
-acct=${CLAUDE_USAGE_ACCOUNT:-$(jq -r '.oauthAccount.emailAddress // "" | split("@")[1] // "" | split(".")[0]' \
+key=${CLAUDE_USAGE_ACCOUNT:-$(jq -r '.oauthAccount.emailAddress // "" | split("@")[1] // "" | split(".")[0]' \
   "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" 2>/dev/null)}
+key=$(printf '%s' "$key" | tr -cd 'A-Za-z0-9_-')
+acct=${CLAUDE_USAGE_ACCOUNT:-$(awk -v a="$key" '$1 == a { print $2; exit }' "$(dirname "$0")/accounts" 2>/dev/null)}
 acct=$(printf '%s' "$acct" | tr -cd 'A-Za-z0-9_-')
-alias=$(awk -v a="$acct" '$1 == a { print $2; exit }' "$(dirname "$0")/accounts" 2>/dev/null)
-acct=${alias:-$acct}
 
 f=$(printf '%s' "$HERDR_PANE_ID" | tr ':/' '__')
-printf '%s\n' "$1" | tr ':' ' ' > "$state/ctx.$f.tmp.$$" && mv "$state/ctx.$f.tmp.$$" "$state/ctx.$f"
+case $1 in *:*) c=$1 ;; *) c="$1:-" ;; esac
+printf '%s %s\n' "$c" "$key" | tr ':' ' ' > "$state/ctx.$f.tmp.$$" && mv "$state/ctx.$f.tmp.$$" "$state/ctx.$f"
 printf '%s' "$input" | jq -r '.model.display_name // .model.id // ""' 2>/dev/null > "$state/model.$f.tmp.$$" && mv "$state/model.$f.tmp.$$" "$state/model.$f"
 printf '%s\n' "$acct" > "$state/acct.$f.tmp.$$" && mv "$state/acct.$f.tmp.$$" "$state/acct.$f"
-limits="$state/limits${acct:+.$acct}"
+limits="$state/limits${key:+.$key}"
 if [ "$2" != "-" ] || [ "$4" != "-" ]; then
   printf '%s %s %s %s\n' "$2" "$3" "$4" "$5" > "$limits.tmp.$$" && mv "$limits.tmp.$$" "$limits"
 fi

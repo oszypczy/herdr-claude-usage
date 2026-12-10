@@ -35,8 +35,8 @@ printf '%s' "$list" | jq -r --argjson ws "$ws" --argjson info "${info:-{\}}" '.r
         + " " + ($ws[.workspace_id] // .workspace_id)), ($i.acct // ""), ($i.model // "")]
     as [$id, $head, $acct, $model]
     | select([$head, $acct, $model] != [.tokens.cu_head // "", .tokens.cu_acct // "", .tokens.cu_model // ""])
-    | [$id, $head, $acct, $model] | join("\t")' |
-  while IFS='	' read -r p head a m; do
+    | [$id, $head, $acct, $model] | join("\u001f")' |
+  while IFS=$(printf '\037') read -r p head a m; do   # not tab: whitespace IFS merges empty fields
     set -- pane report-metadata "$p" --source claude-usage.icon --token "cu_head=$head"
     if [ -n "$a" ]; then set -- "$@" --token "cu_acct=$a"; else set -- "$@" --clear-token cu_acct; fi
     if [ -n "$m" ]; then set -- "$@" --token "cu_model=$m"; else set -- "$@" --clear-token cu_model; fi
@@ -48,9 +48,9 @@ enabled=$(jq -r --arg id "$plugin_id" '[.[] | select(.plugin_id == $id) | .enabl
 if [ "$enabled" = true ]; then
   focus=$(printf '%s' "$list" | jq -r '[.result.panes[] | select(.focused and .agent == "claude") | .pane_id] | first // ""')
 fi
-ctx="" size=""
+ctx="" size="" key=""
 if [ -n "$focus" ]; then
-  read -r ctx size 2>/dev/null < "$state/ctx.$(printf '%s' "$focus" | tr ':/' '__')"
+  read -r ctx size key 2>/dev/null < "$state/ctx.$(printf '%s' "$focus" | tr ':/' '__')"
   [ -n "$ctx" ] || focus=""   # no statusline data yet
 fi
 
@@ -62,6 +62,4 @@ done
 
 [ -n "$focus" ] || exit 0
 # shellcheck disable=SC2046 # limits is four space-separated fields
-f=$(printf '%s' "$focus" | tr ':/' '__')
-a=$(cat "$state/acct.$f" 2>/dev/null)
-render "$focus" "$ctx" "${size:--}" $(cat "$state/limits${a:+.$a}" 2>/dev/null)
+render "$focus" "$ctx" "${size:--}" $(cat "$state/limits${key:+.$key}" 2>/dev/null)

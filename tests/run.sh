@@ -96,18 +96,18 @@ check "disabled: nothing drawn"                 sh -c "! grep -q -- '--token cu_
 printf '%s' "$full" | env -u HERDR_PANE_ID sh "$tmp/cfg/report.sh"
 check "no calls outside herdr"                  sh -c "! [ -s '$tmp/calls.log' ]"
 
-# 8. Account label: shown in the head, limits kept per account.
+# 8. Account label: opt-in via accounts file or env; limits kept per account.
 enable true; panes w1:p1; : > "$tmp/calls.log"
 echo '{"oauthAccount":{"emailAddress":"me@acme.com"}}' > "$tmp/.claude.json"
 statusline w1:p1 "$full"
 (CLAUDE_USAGE_ACCOUNT=work statusline w2:p2 '{"context_window":{"used_percentage":5},"rate_limits":{"five_hour":{"used_percentage":10}}}')
-check "account from email domain"              has w1:p1 "cu_acct=acme"
+check "no account label without opt-in"         has w1:p1 "--clear-token cu_acct"
 check "model shown"                             has w1:p1 "cu_model=Opus 5.5"
 printf 'acme ACME\n' > "$tmp/cfg/accounts"; statusline w1:p1 "$full"; rm -f "$tmp/cfg/accounts"
 check "account renamed via accounts file"       has w1:p1 "cu_acct=ACME"
 check "account from env"                        has w2:p2 "cu_acct=work"
 check "no model: token cleared"                 has w2:p2 "--clear-token cu_model"
-check "ctx without size cached as bare %"       sh -c "[ \"\$(cat '$tmp/cfg/state/ctx.w2_p2')\" = 5 ]"
+check "ctx without size cached with -"          sh -c "[ \"\$(cat '$tmp/cfg/state/ctx.w2_p2')\" = '5 - work' ]"
 check "limits stored per account"               sh -c "grep -q '^62 ' '$tmp/cfg/state/limits.acme' && grep -q '^10 ' '$tmp/cfg/state/limits.work'"
 : > "$tmp/calls.log"; sh "$repo/sync.sh"
 check "focused pane uses its own account limits" has w1:p1 "cu_5h_warn=5h  ━━━━── 62%"

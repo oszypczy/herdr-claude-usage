@@ -1,6 +1,6 @@
 # Claude Usage Mini
 
-A simple, minimal Claude usage plugin for [herdr](https://herdr.dev). Every Claude agent shows its model and account; the focused one also gets three tiny bars: context window (with tokens used / window size), 5-hour limit and 7-day limit, each with its reset countdown.
+A simple, minimal Claude usage plugin for [herdr](https://herdr.dev). Every Claude agent shows its model (and, if you use several accounts, which one); the focused one also gets three tiny bars: context window (with tokens used / window size), 5-hour limit and 7-day limit, each with its reset countdown.
 
 ```
 ✳ my-project · Opus 5.5 · work
@@ -59,7 +59,7 @@ The statusline hook is guarded, so a leftover line is a no-op once the plugin is
 
 - Thresholds: `line()` in `lib.sh` (50 / 80).
 - Bar width: `bar()` in `lib.sh` (6 cells).
-- Account label: the email domain of the logged-in account (`.claude.json` in `$CLAUDE_CONFIG_DIR`, else `$HOME`), or `$CLAUDE_USAGE_ACCOUNT` if set. To rename and color accounts, add lines `<domain> <label> <#rrggbb>` to `accounts` in the plugin config dir (`herdr plugin config-dir oszypczy.claude-usage`), then rerun `setup`:
+- Account label (off by default): for several Claude accounts (e.g. one `CLAUDE_CONFIG_DIR` each), add lines `<email domain> <label> <#rrggbb>` to `accounts` in the plugin config dir (`herdr plugin config-dir oszypczy.claude-usage`), then rerun `setup`. The domain is read from `.claude.json` in `$CLAUDE_CONFIG_DIR`, else `$HOME`; `$CLAUDE_USAGE_ACCOUNT` overrides the label.
 
   ```
   example work #40a02b
