@@ -25,9 +25,9 @@ left() {
   else printf '%dm' $((rem / 60)); fi
 }
 
-# line <name> <label> <pct|-> [reset_epoch|-]: appends to $args / $tokens
+# line <name> <label> <pct|-> [reset_epoch|-] [suffix|-]: appends to $args / $tokens
 line() {
-  name=$1 label=$2 pct=$3 reset=$4
+  name=$1 label=$2 pct=$3 reset=$4 suffix=${5:--}
   lvl=none
   # Window already reset: usage is back to 0 until the next statusline update.
   if [ -n "$reset" ] && [ "$reset" != "-" ] && [ "$reset" -le "$(date +%s)" ]; then
@@ -41,16 +41,17 @@ line() {
   [ "$lvl" = none ] && return
   text=$(printf '%-3s %s %d%%' "$label" "$(bar "$p")" "$p")
   [ -n "$reset" ] && [ "$reset" != "-" ] && text="$text $(left "$reset")"
+  [ "$suffix" != "-" ] && text="$text $suffix"
   tokens="$tokens
 cu_${name}_$lvl=$text"
 }
 
-# render <pane> <ctx> <5h> <5h_reset> <7d> <7d_reset>
+# render <pane> <ctx> <ctx_size|-> <5h> <5h_reset> <7d> <7d_reset>
 render() {
   pane=$1 args="" tokens=""
-  line ctx ctx "$2"
-  line 5h 5h "${3:--}" "${4:--}"
-  line 7d 7d "${5:--}" "${6:--}"
+  line ctx ctx "$2" - "${3:--}"
+  line 5h 5h "${4:--}" "${5:--}"
+  line 7d 7d "${6:--}" "${7:--}"
   set -- pane report-metadata "$pane" --source claude-usage $args
   old_ifs=$IFS
   IFS='

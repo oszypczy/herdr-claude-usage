@@ -22,15 +22,25 @@ trap 'rmdir "$lock" 2>/dev/null' EXIT
 list=$("$herdr" pane list 2>/dev/null) || exit 0
 
 # Head token: Claude icon + invisible state tag + workspace name, one token so herdr
-# puts no " · " after the icon; config.toml colors it through `rules`. Only changed
-# ones are sent.
+# puts no " · " after the icon; config.toml colors it through `rules`. Plus $cu_acct
+# (account label) and $cu_model from the last statusline. Only changed ones are sent.
 ws=$("$herdr" workspace list 2>/dev/null | jq -c '[.result.workspaces[] | {key: .workspace_id, value: .label}] | from_entries') || ws='{}'
-printf '%s' "$list" | jq -r --argjson ws "$ws" '.result.panes[] | select(.agent == "claude")
+# {"<pane file key>": {"acct": "...", "model": "..."}} from the statusline cache.
+info=$(for a in "$state"/acct.* "$state"/model.*; do
+    [ -f "$a" ] && n=${a##*/} && printf '%s\t%s\t%s\n' "${n#*.}" "${n%%.*}" "$(cat "$a")"
+  done | jq -Rn 'reduce (inputs | split("\t")) as [$k, $f, $v] ({}; .[$k][$f] = $v)')
+printf '%s' "$list" | jq -r --argjson ws "$ws" --argjson info "${info:-{\}}" '.result.panes[] | select(.agent == "claude")
+    | ($info[.pane_id | gsub("[:/]"; "_")] // {}) as $i
     | [.pane_id, ("\u2733" + ({working: "\u2061", done: "\u2060", blocked: "\u2062"}[.agent_status] // "")
-        + " " + ($ws[.workspace_id] // .workspace_id))]
-    as [$id, $want] | select($want != (.tokens.cu_head // "")) | "\($id)\t\($want)"' |
-  while IFS='	' read -r p head; do
-    "$herdr" pane report-metadata "$p" --source claude-usage.icon --token "cu_head=$head" >/dev/null 2>&1
+        + " " + ($ws[.workspace_id] // .workspace_id)), ($i.acct // ""), ($i.model // "")]
+    as [$id, $head, $acct, $model]
+    | select([$head, $acct, $model] != [.tokens.cu_head // "", .tokens.cu_acct // "", .tokens.cu_model // ""])
+    | [$id, $head, $acct, $model] | join("\t")' |
+  while IFS='	' read -r p head a m; do
+    set -- pane report-metadata "$p" --source claude-usage.icon --token "cu_head=$head"
+    if [ -n "$a" ]; then set -- "$@" --token "cu_acct=$a"; else set -- "$@" --clear-token cu_acct; fi
+    if [ -n "$m" ]; then set -- "$@" --token "cu_model=$m"; else set -- "$@" --clear-token cu_model; fi
+    "$herdr" "$@" >/dev/null 2>&1
   done
 
 focus=""
@@ -38,9 +48,9 @@ enabled=$(jq -r --arg id "$plugin_id" '[.[] | select(.plugin_id == $id) | .enabl
 if [ "$enabled" = true ]; then
   focus=$(printf '%s' "$list" | jq -r '[.result.panes[] | select(.focused and .agent == "claude") | .pane_id] | first // ""')
 fi
-ctx=""
+ctx="" size=""
 if [ -n "$focus" ]; then
-  ctx=$(cat "$state/ctx.$(printf '%s' "$focus" | tr ':/' '__')" 2>/dev/null)
+  read -r ctx size 2>/dev/null < "$state/ctx.$(printf '%s' "$focus" | tr ':/' '__')"
   [ -n "$ctx" ] || focus=""   # no statusline data yet
 fi
 
@@ -52,4 +62,6 @@ done
 
 [ -n "$focus" ] || exit 0
 # shellcheck disable=SC2046 # limits is four space-separated fields
-render "$focus" "$ctx" $(cat "$state/limits" 2>/dev/null)
+f=$(printf '%s' "$focus" | tr ':/' '__')
+a=$(cat "$state/acct.$f" 2>/dev/null)
+render "$focus" "$ctx" "${size:--}" $(cat "$state/limits${a:+.$a}" 2>/dev/null)

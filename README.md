@@ -1,11 +1,13 @@
 # Claude Usage Mini
 
-A simple, minimal Claude usage plugin for [herdr](https://herdr.dev). Three tiny bars in the agents sidebar: context window, 5-hour limit and 7-day limit, each with its reset countdown. Only the focused Claude agent shows them, so a long agent list stays compact.
+A simple, minimal Claude usage plugin for [herdr](https://herdr.dev). Every Claude agent shows its model and account; the focused one also gets three tiny bars: context window (with tokens used / window size), 5-hour limit and 7-day limit, each with its reset countdown.
 
 ```
-✳ my-project · Fix auth flow
-✳ landing · Hero section copy
-ctx ━───── 10%
+✳ my-project · Opus 5.5 · work
+Fix auth flow
+✳ landing · Opus 5.5 · personal
+Hero section copy
+ctx ━───── 10% 100k/1M
 5h  ━━──── 38% 2h50m
 7d  ────── 1% 4d16h
 ```
@@ -16,7 +18,7 @@ Bars go yellow at 50% and red at 80%. Every Claude agent gets the Claude mark in
 
 ## Privacy
 
-Everything stays on your machine. The plugin never reads credentials, never calls an API and has no network code: it only reformats the JSON that Claude Code already passes to your statusline. Non-Claude agents (Codex, Pi, …) and plain shells are never touched.
+Everything stays on your machine. The plugin never reads credentials, never calls an API and has no network code: it only reformats the JSON that Claude Code already passes to your statusline, plus the account email in `.claude.json` to label the account. Non-Claude agents (Codex, Pi, …) and plain shells are never touched.
 
 ## How it works
 
@@ -24,7 +26,7 @@ There is no daemon and no polling. Claude Code already pipes context and rate-li
 
 The head row is one token, `$cu_head`: the Claude mark (`✳`, U+2733, the same mark Claude Code puts in its terminal title, so no extra font is needed), the workspace name and an invisible state tag (U+2061 working, U+2060 done, U+2062 blocked) that the config colors with `rules`. It is a single token because herdr puts ` · ` after every custom token.
 
-`sync.sh` runs after every statusline update, on `pane.agent_status_changed` / `pane.agent_detected`, and on herdr's `pane.focused`, `tab.focused` and `workspace.focused` events, so the bars follow your focus. The 5h/7d limits are account-wide, so the latest values from any session are shown. Values refresh on activity in a session or when you switch to it.
+`sync.sh` runs after every statusline update, on `pane.agent_status_changed` / `pane.agent_detected`, and on herdr's `pane.focused`, `tab.focused` and `workspace.focused` events, so the bars follow your focus. The 5h/7d limits are kept per account, so each agent shows the latest values for its own account. Values refresh on activity in a session or when you switch to it.
 
 ## Requirements
 
@@ -57,7 +59,14 @@ The statusline hook is guarded, so a leftover line is a no-op once the plugin is
 
 - Thresholds: `line()` in `lib.sh` (50 / 80).
 - Bar width: `bar()` in `lib.sh` (6 cells).
-- Colors and layout: the `claude-usage` block in herdr's `config.toml`. Tokens are `$cu_{ctx,5h,7d}_{ok,warn,hot}`; only the token for the current level is set.
+- Account label: the email domain of the logged-in account (`.claude.json` in `$CLAUDE_CONFIG_DIR`, else `$HOME`), or `$CLAUDE_USAGE_ACCOUNT` if set. To rename and color accounts, add lines `<domain> <label> <#rrggbb>` to `accounts` in the plugin config dir (`herdr plugin config-dir oszypczy.claude-usage`), then rerun `setup`:
+
+  ```
+  example work #40a02b
+  gmail personal #89b4fa
+  ```
+
+- Colors and layout: the `claude-usage` block in herdr's `config.toml`. Tokens are `$cu_head`, `$cu_model`, `$cu_acct` and `$cu_{ctx,5h,7d}_{ok,warn,hot}`; only the token for the current level is set.
 
 ## Tests
 

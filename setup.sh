@@ -32,13 +32,21 @@ hook_line() {
     "$report" "$report" "$mark"
 }
 
+# TOML rules coloring $cu_acct, from the "<domain> <label> <#rrggbb>" lines of ./accounts.
+acct_rules() {
+  [ -f "$cfg_dir/accounts" ] || return 0
+  awk '$2 ~ /^[A-Za-z0-9_-]+$/ && $3 ~ /^#[0-9A-Fa-f]{6}$/ { printf "%s{ contains = \"%s\", fg = \"%s\" }", n++ ? ", " : "", $2, $3 }' "$cfg_dir/accounts"
+}
+
 rows_block() {
   ok='fg = "#98b17d", dim = true' warn='fg = "#dec27f"' hot='fg = "#df919b"'
   echo "$mark >>>"
   echo "[ui.sidebar.agents.rows_by_agent]"
   echo "claude = ["
   # $cu_head is icon + workspace with an invisible state tag: U+2061 working, U+2060 done, U+2062 blocked.
-  echo '  [{ token = "$cu_head", fg = "#a6e3a1", bold = true, rules = [{ contains = "\u2061", fg = "#f9e2af" }, { contains = "\u2060", fg = "#94e2d5" }, { contains = "\u2062", fg = "#f38ba8" }] }, "pane"],'
+  # $cu_model / $cu_acct: model and account label of the last statusline.
+  echo '  [{ token = "$cu_head", fg = "#a6e3a1", bold = true, rules = [{ contains = "\u2061", fg = "#f9e2af" }, { contains = "\u2060", fg = "#94e2d5" }, { contains = "\u2062", fg = "#f38ba8" }] }, { token = "$cu_model", fg = "#9399b2" }, { token = "$cu_acct", fg = "#cdd6f4", bold = true, rules = ['"$(acct_rules)"'] }],'
+  echo '  ["pane"],'
   for n in ctx 5h 7d; do
     echo "  [{ token = \"\$cu_${n}_ok\", $ok }, { token = \"\$cu_${n}_warn\", $warn }, { token = \"\$cu_${n}_hot\", $hot }],"
   done

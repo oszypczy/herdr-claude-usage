@@ -2,7 +2,7 @@
 
 id = "oszypczy.claude-usage"
 name = "Claude Usage Mini"
-version = "0.5.0"
+version = "0.6.0"
 min_herdr_version = "0.9.0"
 description = "Simple, minimal Claude usage for herdr: context, 5h and 7d limit bars with reset countdowns next to the focused Claude agent. No daemon, no credentials, no network."
 platforms = ["linux", "macos"]
