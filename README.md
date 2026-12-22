@@ -1,13 +1,13 @@
 # Claude Usage Mini
 
-A simple, minimal Claude usage plugin for [herdr](https://herdr.dev). Every Claude agent shows its model (and, if you use several accounts, which one); the focused one also gets three tiny bars: context window (with tokens used / window size), 5-hour limit and 7-day limit, each with its reset countdown.
+A simple, minimal Claude usage plugin for [herdr](https://herdr.dev). Every Claude agent shows its model (and, if you use several accounts, which one); the focused one also gets three tiny bars: context window (with tokens used), 5-hour limit and 7-day limit, each with its reset countdown.
 
 ```
 ✳ my-project · Opus 5.5 · work
 Fix auth flow
 ✳ landing · Opus 5.5 · personal
 Hero section copy
-ctx ━───── 10% 100k/1M
+ctx ━───── 10% 40k
 5h  ━━──── 38% 2h50m
 7d  ────── 1% 4d16h
 ```

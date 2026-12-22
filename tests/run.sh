@@ -49,12 +49,12 @@ has() { calls_for "$1" | grep -qF -- "$2"; }
 none_for() { ! calls_for "$1" | grep -q .; }
 
 now=$(date +%s)
-full="{\"model\":{\"display_name\":\"Opus 5.5\"},\"context_window\":{\"used_percentage\":12.5,\"context_window_size\":1000000},\"rate_limits\":{\"five_hour\":{\"used_percentage\":62.4,\"resets_at\":$((now + 8010))},\"seven_day\":{\"used_percentage\":85,\"resets_at\":$((now + 280000))}}}"
+full="{\"model\":{\"display_name\":\"Opus 5.5\"},\"context_window\":{\"used_percentage\":12.5,\"context_window_size\":1000000,\"total_input_tokens\":50123},\"rate_limits\":{\"five_hour\":{\"used_percentage\":62.4,\"resets_at\":$((now + 8010))},\"seven_day\":{\"used_percentage\":85,\"resets_at\":$((now + 280000))}}}"
 
 # 1. Focused Claude pane gets bars; Codex and shell panes are never touched.
 enable true; panes w1:p1; : > "$tmp/calls.log"
 LC_ALL=pl_PL.UTF-8 statusline w1:p1 "$full"
-check "ctx rounds 12.5 under pl_PL locale"      has w1:p1 "cu_ctx_ok=ctx ━───── 13% 125k/1M"
+check "ctx rounds 12.5 under pl_PL locale"      has w1:p1 "cu_ctx_ok=ctx ━───── 13% 50k"
 check "5h at 62% is warn with countdown"        has w1:p1 "cu_5h_warn=5h  ━━━━── 62% 2h13m"
 check "7d at 85% is hot"                        has w1:p1 "cu_7d_hot=7d  ━━━━━─ 85% 3d5h"
 check "working Claude head: ✳ + tag + name"     has w1:p1 "cu_head=$(printf '\342\234\263\342\201\241') api"
@@ -107,7 +107,7 @@ printf 'acme ACME\n' > "$tmp/cfg/accounts"; statusline w1:p1 "$full"; rm -f "$tm
 check "account renamed via accounts file"       has w1:p1 "cu_acct=ACME"
 check "account from env"                        has w2:p2 "cu_acct=work"
 check "no model: token cleared"                 has w2:p2 "--clear-token cu_model"
-check "ctx without size cached with -"          sh -c "[ \"\$(cat '$tmp/cfg/state/ctx.w2_p2')\" = '5 - work' ]"
+check "ctx without tokens cached with -"          sh -c "[ \"\$(cat '$tmp/cfg/state/ctx.w2_p2')\" = '5 - work' ]"
 check "limits stored per account"               sh -c "grep -q '^62 ' '$tmp/cfg/state/limits.acme' && grep -q '^10 ' '$tmp/cfg/state/limits.work'"
 : > "$tmp/calls.log"; sh "$repo/sync.sh"
 check "focused pane uses its own account limits" has w1:p1 "cu_5h_warn=5h  ━━━━── 62%"

@@ -46,7 +46,7 @@ line() {
 cu_${name}_$lvl=$text"
 }
 
-# render <pane> <ctx> <ctx_size|-> <5h> <5h_reset> <7d> <7d_reset>
+# render <pane> <ctx> <ctx_tokens|-> <5h> <5h_reset> <7d> <7d_reset>
 render() {
   pane=$1 args="" tokens=""
   line ctx ctx "$2" - "${3:--}"

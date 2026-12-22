@@ -1,7 +1,7 @@
 #!/bin/sh
 # Called from the Claude Code statusline with its JSON payload on stdin.
 # Caches the numbers, then lets sync.sh draw them next to the focused agent.
-#   state/ctx.<pane>  "context% used/size|- account-key", e.g. "13 130k/1M example"
+#   state/ctx.<pane>  "context% tokens|- account-key", e.g. "13 52k example"
 #   state/model.<pane> model display name
 #   state/acct.<pane> account label, opt-in: $CLAUDE_USAGE_ACCOUNT, else the label that the
 #                     "<domain> <label> [#rrggbb]" lines of ./accounts give the login's email domain
@@ -18,8 +18,9 @@ set -- $(printf '%s' "$input" | jq -r 'def pct: if . == null then "-" else round
   def ts: if . == null then "-" else floor | tostring end;
   def tok: if . >= 1000000 then (. / 100000 | round / 10 | tostring) + "M" else (. / 1000 | round | tostring) + "k" end;
   .context_window as $c | [
-  ($c.used_percentage | pct) + (if $c.used_percentage != null and $c.context_window_size != null
-    then ":" + ($c.used_percentage * $c.context_window_size / 100 | tok) + "/" + ($c.context_window_size | tok) else "" end),
+  # used_percentage can be relative to a smaller window than context_window_size, so never derive tokens from it.
+  ($c.used_percentage | pct) + (if $c.used_percentage != null and $c.total_input_tokens != null
+    then ":" + ($c.total_input_tokens | tok) else "" end),
   (.rate_limits.five_hour.used_percentage | pct),
   (.rate_limits.five_hour.resets_at | ts),
   (.rate_limits.seven_day.used_percentage | pct),
